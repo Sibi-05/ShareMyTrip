@@ -29,7 +29,7 @@ const LoginScreen = ({ navigation }: any) => {
         return;
       }
 
-      const response = await API.post("/auth/login", {
+      const response = await API.post("/users/login", {
         email,
         password,
       });

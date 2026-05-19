@@ -37,7 +37,7 @@ const RegisterScreen = ({ navigation }: any) => {
     }
 
     const response = await API.post(
-      "/auth/register",
+      "/users/register",
       {
         fullName,
         username,

@@ -2,27 +2,19 @@
 
 import React from "react";
 
-import { createBottomTabNavigator }
-from "@react-navigation/bottom-tabs";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import HomeStack from "./HomeStack";
 
-import ReelsScreen
-from "../screens/reels/ReelsScreen";
+import ProfileStack from "./ProfileStack";
 
-import CreateTripScreen
-from "../screens/trip/CreateTripScreen";
+import ReelsScreen from "../screens/reels/ReelsScreen";
 
-import MapScreen
-from "../screens/map/MapScreen";
+import CreateTripScreen from "../screens/trip/CreateTripScreen";
 
-import ProfileScreen
-from "../screens/profile/ProfileScreen";
+import ProfileScreen from "../screens/profile/ProfileScreen";
 
-import {
-  Ionicons,
-  MaterialIcons,
-} from "@expo/vector-icons";
+import { Ionicons, MaterialIcons,Entypo } from "@expo/vector-icons";
 
 const Tab = createBottomTabNavigator();
 
@@ -47,25 +39,17 @@ const MainNavigator = () => {
         component={HomeStack}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="home"
-              color={color}
-              size={size}
-            />
+            <Entypo name="home" color={color} size={size} />
           ),
         }}
       />
 
       <Tab.Screen
-        name="Reels"
+        name="Search"
         component={ReelsScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <MaterialIcons
-              name="video-library"
-              color={color}
-              size={size}
-            />
+            <Ionicons name="search" color={color} size={size} />
           ),
         }}
       />
@@ -75,39 +59,17 @@ const MainNavigator = () => {
         component={CreateTripScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="add-circle"
-              color={color}
-              size={size}
-            />
-          ),
-        }}
-      />
-
-      <Tab.Screen
-        name="Map"
-        component={MapScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="map"
-              color={color}
-              size={size}
-            />
+            <Ionicons name="add-circle" color={color} size={size} />
           ),
         }}
       />
 
       <Tab.Screen
         name="Profile"
-        component={ProfileScreen}
+        component={ProfileStack}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="person"
-              color={color}
-              size={size}
-            />
+            <Ionicons name="person" color={color} size={size} />
           ),
         }}
       />
