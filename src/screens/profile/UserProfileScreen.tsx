@@ -1,10 +1,6 @@
 // src/screens/profile/UserProfileScreen.tsx
 
-import React, {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -31,734 +27,391 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { LinearGradient } from "expo-linear-gradient";
 
-const { width, height } =
-  Dimensions.get("window");
+const { width, height } = Dimensions.get("window");
 
-const CARD_SIZE =
-  width / 2 - 22;
+const CARD_SIZE = width / 2 - 22;
 
-const UserProfileScreen = ({
-  route,
-  navigation,
-}: any) => {
-
+const UserProfileScreen = ({ route, navigation }: any) => {
   const { userId } = route.params;
 
-  const [user, setUser] =
-    useState<any>(null);
+  const [user, setUser] = useState<any>(null);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [isFollowing, setIsFollowing] =
-    useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
 
-  const [currentUserId,
-    setCurrentUserId] =
-    useState("");
+  const [currentUserId, setCurrentUserId] = useState("");
 
-  const [selectedTrip,
-    setSelectedTrip] =
-    useState<any>(null);
+  const [selectedTrip, setSelectedTrip] = useState<any>(null);
 
-  const [modalVisible,
-    setModalVisible] =
-    useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
 
-  const [activeIndex,
-    setActiveIndex] =
-    useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  const [commentText,
-    setCommentText] =
-    useState("");
+  const [commentText, setCommentText] = useState("");
 
-  const [loadingLike,
-    setLoadingLike] =
-    useState(false);
+  const [loadingLike, setLoadingLike] = useState(false);
 
-  const [loadingComment,
-    setLoadingComment] =
-    useState(false);
+  const [loadingComment, setLoadingComment] = useState(false);
 
-  const scrollRef =
-    useRef<any>(null);
+  const scrollRef = useRef<any>(null);
 
   // FETCH USER
 
   const fetchUser = async () => {
-
     try {
-
-      const token =
-        await AsyncStorage.getItem(
-          "token"
-        );
+      const token = await AsyncStorage.getItem("token");
 
       // CURRENT USER
 
-      const me =
-        await API.get(
-          "/users/profile",
-          {
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-            },
-          }
-        );
+      const me = await API.get("/users/profile", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-      setCurrentUserId(
-        me.data._id
-      );
+      setCurrentUserId(me.data._id);
 
       // VISITED USER
 
-      const response =
-        await API.get(
-          `/users/${userId}`
-        );
+      const response = await API.get(`/users/${userId}`);
 
       setUser(response.data);
 
       // CHECK FOLLOWING
 
-      const following =
-        response.data.followers?.includes(
-          me.data._id
-        );
+      const following = response.data.followers?.includes(me.data._id);
 
       setIsFollowing(following);
-
     } catch (error) {
-
       console.log(error);
-
     } finally {
-
       setLoading(false);
-
     }
   };
 
   // FOLLOW / UNFOLLOW
 
-  const handleFollow =
-    async () => {
-
+  const handleFollow = async () => {
     try {
-
-      const token =
-        await AsyncStorage.getItem(
-          "token"
-        );
+      const token = await AsyncStorage.getItem("token");
 
       await API.put(
         `/users/follow/${userId}`,
         {},
         {
           headers: {
-            Authorization:
-              `Bearer ${token}`,
+            Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
-      setIsFollowing(
-        !isFollowing
-      );
+      setIsFollowing(!isFollowing);
 
       setUser((prev: any) => ({
         ...prev,
         followers: isFollowing
-          ? prev.followers.filter(
-              (id: string) =>
-                id !== currentUserId
-            )
-          : [
-              ...prev.followers,
-              currentUserId,
-            ],
+          ? prev.followers.filter((id: string) => id !== currentUserId)
+          : [...prev.followers, currentUserId],
       }));
-
     } catch (error) {
-
       console.log(error);
-
     }
   };
 
   // LIKE
 
-  const handleLike =
-    async (tripId: string) => {
-
+  const handleLike = async (tripId: string) => {
     try {
-
       setLoadingLike(true);
 
-      const token =
-        await AsyncStorage.getItem(
-          "token"
-        );
+      const token = await AsyncStorage.getItem("token");
 
-      const response =
-        await API.put(
-          `/trips/${tripId}/like`,
-          {},
-          {
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-            },
-          }
-        );
+      const response = await API.put(
+        `/trips/${tripId}/like`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
 
-      const updatedTrip =
-        response.data.trip;
+      const updatedTrip = response.data.trip;
 
       setUser((prev: any) => ({
         ...prev,
 
-        trips:
-          prev.trips.map(
-            (trip: any) =>
-              trip._id === tripId
-                ? updatedTrip
-                : trip
-          ),
+        trips: prev.trips.map((trip: any) =>
+          trip._id === tripId ? updatedTrip : trip,
+        ),
       }));
 
       setSelectedTrip(updatedTrip);
-
     } catch (error) {
-
       console.log(error);
-
     } finally {
-
       setLoadingLike(false);
-
     }
   };
 
   // COMMENT
 
-  const handleComment =
-    async () => {
-
+  const handleComment = async () => {
     if (!commentText.trim()) {
       return;
     }
 
     try {
-
       setLoadingComment(true);
 
-      const token =
-        await AsyncStorage.getItem(
-          "token"
-        );
+      const token = await AsyncStorage.getItem("token");
 
-      const response =
-        await API.put(
-          `/trips/${selectedTrip._id}/comment`,
-          {
-            text: commentText,
+      const response = await API.put(
+        `/trips/${selectedTrip._id}/comment`,
+        {
+          text: commentText,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
           },
-          {
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-            },
-          }
-        );
+        },
+      );
 
-      const updatedTrip =
-        response.data.trip;
+      const updatedTrip = response.data.trip;
 
       setUser((prev: any) => ({
         ...prev,
 
-        trips:
-          prev.trips.map(
-            (trip: any) =>
-              trip._id ===
-              updatedTrip._id
-                ? updatedTrip
-                : trip
-          ),
+        trips: prev.trips.map((trip: any) =>
+          trip._id === updatedTrip._id ? updatedTrip : trip,
+        ),
       }));
 
       setSelectedTrip(updatedTrip);
 
       setCommentText("");
-
     } catch (error) {
-
       console.log(error);
-
     } finally {
-
       setLoadingComment(false);
-
     }
   };
 
   useEffect(() => {
-
     fetchUser();
-
   }, []);
 
   // LOADING
 
   if (loading) {
-
     return (
       <View style={styles.loader}>
-        <ActivityIndicator
-          size="large"
-          color="#3B82F6"
-        />
+        <ActivityIndicator size="large" color="#3B82F6" />
       </View>
     );
   }
 
   if (!user) return null;
 
-  const isMyProfile =
-    currentUserId === user._id;
+  const isMyProfile = currentUserId === user._id;
 
   return (
     <View style={styles.container}>
-
-      <StatusBar
-        barStyle="light-content"
-      />
+      <StatusBar barStyle="light-content" />
 
       <FlatList
         data={user.trips}
         numColumns={2}
-        keyExtractor={(item) =>
-          item._id
-        }
-        showsVerticalScrollIndicator={
-          false
-        }
-        columnWrapperStyle={
-          styles.row
-        }
+        keyExtractor={(item) => item._id}
+        showsVerticalScrollIndicator={false}
+        columnWrapperStyle={styles.row}
         contentContainerStyle={{
           paddingBottom: 40,
         }}
         ListHeaderComponent={
           <>
-
             {/* COVER */}
 
-            <View
-              style={
-                styles.coverContainer
-              }
-            >
-
+            <View style={styles.coverContainer}>
               <Image
                 source={{
                   uri:
                     user.coverImage ||
                     "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee",
                 }}
-                style={
-                  styles.coverImage
-                }
+                style={styles.coverImage}
               />
 
               <LinearGradient
-                colors={[
-                  "transparent",
-                  "rgba(9,13,22,0.7)",
-                  "#090d16",
-                ]}
-                style={
-                  styles.overlay
-                }
+                colors={["transparent", "rgba(9,13,22,0.7)", "#090d16"]}
+                style={styles.overlay}
               />
 
               {/* BACK */}
 
               <TouchableOpacity
-                style={
-                  styles.backButton
-                }
-                onPress={() =>
-                  navigation.goBack()
-                }
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
               >
-
-                <Ionicons
-                  name="arrow-back"
-                  size={24}
-                  color="#fff"
-                />
-
+                <Ionicons name="arrow-back" size={24} color="#fff" />
               </TouchableOpacity>
-
             </View>
 
             {/* PROFILE */}
 
-            <View
-              style={
-                styles.profileSection
-              }
-            >
-
+            <View style={styles.profileSection}>
               <Image
                 source={{
-                  uri:
-                    user.profilePic ||
-                    "https://i.pravatar.cc/300",
+                  uri: user.profilePic || "https://i.pravatar.cc/300",
                 }}
-                style={
-                  styles.profile
-                }
+                style={styles.profile}
               />
 
-              <Text style={styles.name}>
-                {user.fullName}
-              </Text>
+              <Text style={styles.name}>{user.fullName}</Text>
 
-              <Text
-                style={
-                  styles.username
-                }
-              >
-                @{user.username}
-              </Text>
+              <Text style={styles.username}>@{user.username}</Text>
 
               <Text style={styles.bio}>
-                {
-                  user.bio ||
-                  "Traveler • Explorer • Adventure Lover 🌍"
-                }
+                {user.bio || "Traveler • Explorer • Adventure Lover 🌍"}
               </Text>
 
               {/* STATS */}
 
-              <View
-                style={
-                  styles.statsContainer
-                }
-              >
-
-                <View
-                  style={
-                    styles.statBox
-                  }
-                >
-
-                  <Text
-                    style={
-                      styles.statNumber
-                    }
-                  >
-                    {
-                      user.trips
-                        ?.length || 0
-                    }
+              <View style={styles.statsContainer}>
+                <View style={styles.statBox}>
+                  <Text style={styles.statNumber}>
+                    {user.trips?.length || 0}
                   </Text>
 
-                  <Text
-                    style={
-                      styles.statLabel
-                    }
-                  >
-                    Trips
-                  </Text>
-
+                  <Text style={styles.statLabel}>Trips</Text>
                 </View>
 
-                <View
-                  style={
-                    styles.divider
-                  }
-                />
+                <View style={styles.divider} />
 
-                <View
-                  style={
-                    styles.statBox
-                  }
-                >
-
-                  <Text
-                    style={
-                      styles.statNumber
-                    }
-                  >
-                    {
-                      user.followers
-                        ?.length || 0
-                    }
+                <View style={styles.statBox}>
+                  <Text style={styles.statNumber}>
+                    {user.followers?.length || 0}
                   </Text>
 
-                  <Text
-                    style={
-                      styles.statLabel
-                    }
-                  >
-                    Followers
-                  </Text>
-
+                  <Text style={styles.statLabel}>Followers</Text>
                 </View>
 
-                <View
-                  style={
-                    styles.divider
-                  }
-                />
+                <View style={styles.divider} />
 
-                <View
-                  style={
-                    styles.statBox
-                  }
-                >
-
-                  <Text
-                    style={
-                      styles.statNumber
-                    }
-                  >
-                    {
-                      user.following
-                        ?.length || 0
-                    }
+                <View style={styles.statBox}>
+                  <Text style={styles.statNumber}>
+                    {user.following?.length || 0}
                   </Text>
 
-                  <Text
-                    style={
-                      styles.statLabel
-                    }
-                  >
-                    Following
-                  </Text>
-
+                  <Text style={styles.statLabel}>Following</Text>
                 </View>
-
               </View>
 
               {/* BUTTONS */}
 
-              {
-                !isMyProfile && (
+              {!isMyProfile && (
+                <View style={styles.buttonRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.followButton,
 
-                  <View
-                    style={
-                      styles.buttonRow
-                    }
+                      isFollowing && {
+                        backgroundColor: "#1E293B",
+                      },
+                    ]}
+                    onPress={handleFollow}
                   >
+                    <Ionicons
+                      name={isFollowing ? "checkmark" : "person-add"}
+                      size={18}
+                      color="#fff"
+                    />
 
-                    <TouchableOpacity
-                      style={[
-                        styles.followButton,
+                    <Text style={styles.followText}>
+                      {isFollowing ? "Following" : "Follow"}
+                    </Text>
+                  </TouchableOpacity>
 
-                        isFollowing && {
-                          backgroundColor:
-                            "#1E293B",
-                        },
-                      ]}
-                      onPress={
-                        handleFollow
-                      }
-                    >
-
-                      <Ionicons
-                        name={
-                          isFollowing
-                            ? "checkmark"
-                            : "person-add"
-                        }
-                        size={18}
-                        color="#fff"
-                      />
-
-                      <Text
-                        style={
-                          styles.followText
-                        }
-                      >
-                        {
-                          isFollowing
-                            ? "Following"
-                            : "Follow"
-                        }
-                      </Text>
-
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={
-                        styles.messageButton
-                      }
-                    >
-
-                      <Ionicons
-                        name="chatbubble-ellipses-outline"
-                        size={20}
-                        color="#fff"
-                      />
-
-                    </TouchableOpacity>
-
-                  </View>
-
-                )
-              }
+                  <TouchableOpacity style={styles.messageButton}>
+                    <Ionicons
+                      name="chatbubble-ellipses-outline"
+                      size={20}
+                      color="#fff"
+                    />
+                  </TouchableOpacity>
+                </View>
+              )}
 
               {/* TRIPS TITLE */}
 
-              <View
-                style={
-                  styles.tripHeader
-                }
-              >
-
-                <Text
-                  style={
-                    styles.tripTitle
-                  }
-                >
-                  Trips
-                </Text>
-
+              <View style={styles.tripHeader}>
+                <Text style={styles.tripTitle}>Trips</Text>
               </View>
-
             </View>
-
           </>
         }
         renderItem={({ item }) => {
-
-          const media =
-            item.media?.[0];
+          const media = item.media?.[0];
 
           if (!media) return null;
 
           return (
-
             <TouchableOpacity
               style={styles.card}
               activeOpacity={0.9}
               onPress={() => {
-
-                setSelectedTrip(
-                  item
-                );
+                setSelectedTrip(item);
 
                 setActiveIndex(0);
 
-                setModalVisible(
-                  true
-                );
-
+                setModalVisible(true);
               }}
             >
-
-              {
-                media.mediaType ===
-                "video" ? (
-
-                  <Video
-                    source={{
-                      uri:
-                        media.url,
-                    }}
-                    style={
-                      styles.image
-                    }
-                    resizeMode={
-                      ResizeMode.COVER
-                    }
-                    shouldPlay={
-                      false
-                    }
-                    isMuted
-                  />
-
-                ) : (
-
-                  <Image
-                    source={{
-                      uri:
-                        media.url,
-                    }}
-                    style={
-                      styles.image
-                    }
-                  />
-
-                )
-              }
+              {media.mediaType === "video" ? (
+                <Video
+                  source={{
+                    uri: media.url,
+                  }}
+                  style={styles.image}
+                  resizeMode={ResizeMode.COVER}
+                  shouldPlay={false}
+                  isMuted
+                />
+              ) : (
+                <Image
+                  source={{
+                    uri: media.url,
+                  }}
+                  style={styles.image}
+                />
+              )}
 
               <LinearGradient
-                colors={[
-                  "transparent",
-                  "rgba(0,0,0,0.9)",
-                ]}
-                style={
-                  styles.cardOverlay
-                }
+                colors={["transparent", "rgba(0,0,0,0.9)"]}
+                style={styles.cardOverlay}
               >
-
-                <Text
-                  style={
-                    styles.cardTitle
-                  }
-                  numberOfLines={1}
-                >
+                <Text style={styles.cardTitle} numberOfLines={1}>
                   {item.title}
                 </Text>
-
               </LinearGradient>
-
             </TouchableOpacity>
-
           );
         }}
       />
 
       {/* MODAL */}
 
-      <Modal
-        visible={modalVisible}
-        animationType="slide"
-      >
-
-        <View
-          style={
-            styles.modalContainer
-          }
-        >
-
+      <Modal visible={modalVisible} animationType="slide">
+        <View style={styles.modalContainer}>
           {/* CLOSE */}
 
           <TouchableOpacity
-            style={
-              styles.closeButton
-            }
-            onPress={() =>
-              setModalVisible(
-                false
-              )
-            }
+            style={styles.closeButton}
+            onPress={() => setModalVisible(false)}
           >
-
-            <Ionicons
-              name="close"
-              size={26}
-              color="#fff"
-            />
-
+            <Ionicons name="close" size={26} color="#fff" />
           </TouchableOpacity>
 
           {/* SLIDER */}
@@ -767,332 +420,137 @@ const UserProfileScreen = ({
             ref={scrollRef}
             horizontal
             pagingEnabled
-            showsHorizontalScrollIndicator={
-              false
-            }
+            showsHorizontalScrollIndicator={false}
             onScroll={(e) => {
+              const index = Math.round(e.nativeEvent.contentOffset.x / width);
 
-              const index =
-                Math.round(
-                  e.nativeEvent
-                    .contentOffset.x /
-                    width
-                );
-
-              setActiveIndex(
-                index
-              );
-
+              setActiveIndex(index);
             }}
-            scrollEventThrottle={
-              16
-            }
+            scrollEventThrottle={16}
           >
-
-            {selectedTrip?.media?.map(
-              (
-                mediaItem: any,
-                index: number
-              ) => (
-
-                <View
-                  key={index}
-                  style={
-                    styles.slide
-                  }
-                >
-
-                  {mediaItem.mediaType ===
-                  "video" ? (
-
-                    <Video
-                      source={{
-                        uri:
-                          mediaItem.url,
-                      }}
-                      style={
-                        styles.fullMedia
-                      }
-                      resizeMode={
-                        ResizeMode.CONTAIN
-                      }
-                      useNativeControls
-                    />
-
-                  ) : (
-
-                    <Image
-                      source={{
-                        uri:
-                          mediaItem.url,
-                      }}
-                      style={
-                        styles.fullMedia
-                      }
-                    />
-
-                  )}
-
-                </View>
-
-              )
-            )}
-
+            {selectedTrip?.media?.map((mediaItem: any, index: number) => (
+              <View key={index} style={styles.slide}>
+                {mediaItem.mediaType === "video" ? (
+                  <Video
+                    source={{
+                      uri: mediaItem.url,
+                    }}
+                    style={styles.fullMedia}
+                    resizeMode={ResizeMode.CONTAIN}
+                    useNativeControls
+                  />
+                ) : (
+                  <Image
+                    source={{
+                      uri: mediaItem.url,
+                    }}
+                    style={styles.fullMedia}
+                  />
+                )}
+              </View>
+            ))}
           </ScrollView>
 
           {/* INFO */}
 
-          <ScrollView
-            style={
-              styles.modalInfo
-            }
-          >
+          <ScrollView style={styles.modalInfo}>
+            <Text style={styles.modalTitle}>{selectedTrip?.title}</Text>
+            <View style={styles.locationRow}>
+                          <Ionicons name="location" size={18} color="#3B82F6" />
+            
+                          <Text style={styles.location}>
+                            {selectedTrip?.from}
+                            {" → "}
+                            {selectedTrip?.to}
+                          </Text>
+                        </View>
 
-            <Text
-              style={
-                styles.modalTitle
-              }
-            >
-              {
-                selectedTrip?.title
-              }
-            </Text>
-
-            <Text
-              style={
-                styles.description
-              }
-            >
-              {
-                selectedTrip?.description
-              }
-            </Text>
+            <Text style={styles.description}>{selectedTrip?.description}</Text>
 
             {/* ACTIONS */}
 
-            <View
-              style={
-                styles.actionsRow
-              }
-            >
-
+            <View style={styles.actionsRow}>
               <TouchableOpacity
-                style={
-                  styles.actionButton
-                }
-                onPress={() =>
-                  handleLike(
-                    selectedTrip._id
-                  )
-                }
+                style={styles.actionButton}
+                onPress={() => handleLike(selectedTrip._id)}
               >
+                {loadingLike ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Ionicons
+                    name={
+                      selectedTrip?.likes?.includes(currentUserId)
+                        ? "heart"
+                        : "heart-outline"
+                    }
+                    size={24}
+                    color={
+                      selectedTrip?.likes?.includes(currentUserId)
+                        ? "#EF4444"
+                        : "#fff"
+                    }
+                  />
+                )}
 
-                {
-                  loadingLike ? (
-
-                    <ActivityIndicator
-                      color="#fff"
-                    />
-
-                  ) : (
-
-                    <Ionicons
-                      name={
-                        selectedTrip?.likes?.includes(
-                          currentUserId
-                        )
-                          ? "heart"
-                          : "heart-outline"
-                      }
-                      size={24}
-                      color={
-                        selectedTrip?.likes?.includes(
-                          currentUserId
-                        )
-                          ? "#EF4444"
-                          : "#fff"
-                      }
-                    />
-
-                  )
-                }
-
-                <Text
-                  style={
-                    styles.actionText
-                  }
-                >
-                  {
-                    selectedTrip
-                      ?.likes
-                      ?.length || 0
-                  }
+                <Text style={styles.actionText}>
+                  {selectedTrip?.likes?.length || 0}
                 </Text>
-
               </TouchableOpacity>
 
-              <View
-                style={
-                  styles.actionButton
-                }
-              >
+              <View style={styles.actionButton}>
+                <Ionicons name="chatbubble-outline" size={22} color="#fff" />
 
-                <Ionicons
-                  name="chatbubble-outline"
-                  size={22}
-                  color="#fff"
-                />
-
-                <Text
-                  style={
-                    styles.actionText
-                  }
-                >
-                  {
-                    selectedTrip
-                      ?.comments
-                      ?.length || 0
-                  }
+                <Text style={styles.actionText}>
+                  {selectedTrip?.comments?.length || 0}
                 </Text>
-
               </View>
-
             </View>
 
             {/* COMMENT INPUT */}
 
-            <View
-              style={
-                styles.commentInputRow
-              }
-            >
-
+            <View style={styles.commentInputRow}>
               <TextInput
-                style={
-                  styles.commentInput
-                }
+                style={styles.commentInput}
                 placeholder="Write comment..."
                 placeholderTextColor="#64748B"
-                value={
-                  commentText
-                }
-                onChangeText={
-                  setCommentText
-                }
+                value={commentText}
+                onChangeText={setCommentText}
               />
 
               <TouchableOpacity
-                style={
-                  styles.sendButton
-                }
-                onPress={
-                  handleComment
-                }
+                style={styles.sendButton}
+                onPress={handleComment}
               >
-
-                {
-                  loadingComment ? (
-
-                    <ActivityIndicator
-                      color="#fff"
-                    />
-
-                  ) : (
-
-                    <Ionicons
-                      name="send"
-                      size={18}
-                      color="#fff"
-                    />
-
-                  )
-                }
-
+                {loadingComment ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Ionicons name="send" size={18} color="#fff" />
+                )}
               </TouchableOpacity>
-
             </View>
 
             {/* COMMENTS */}
 
-            <View
-              style={
-                styles.commentsContainer
-              }
-            >
+            <View style={styles.commentsContainer}>
+              <Text style={styles.commentTitle}>Comments</Text>
 
-              <Text
-                style={
-                  styles.commentTitle
-                }
-              >
-                Comments
-              </Text>
+              {selectedTrip?.comments?.length > 0 ? (
+                selectedTrip.comments.map((comment: any, index: number) => (
+                  <View key={index} style={styles.commentBox}>
+                    <Text style={styles.commentUser}>
+                      @{comment.user?.username}
+                    </Text>
 
-              {
-                selectedTrip?.comments
-                  ?.length > 0 ? (
-
-                  selectedTrip.comments.map(
-                    (
-                      comment: any,
-                      index: number
-                    ) => (
-
-                      <View
-                        key={index}
-                        style={
-                          styles.commentBox
-                        }
-                      >
-
-                        <Text
-                          style={
-                            styles.commentUser
-                          }
-                        >
-                          @
-                          {
-                            comment.user
-                              ?.username
-                          }
-                        </Text>
-
-                        <Text
-                          style={
-                            styles.commentText
-                          }
-                        >
-                          {
-                            comment.text
-                          }
-                        </Text>
-
-                      </View>
-
-                    )
-                  )
-
-                ) : (
-
-                  <Text
-                    style={
-                      styles.noComments
-                    }
-                  >
-                    No comments yet
-                  </Text>
-
-                )
-              }
-
+                    <Text style={styles.commentText}>{comment.text}</Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.noComments}>No comments yet</Text>
+              )}
             </View>
-
           </ScrollView>
-
         </View>
-
       </Modal>
-
     </View>
   );
 };
@@ -1100,7 +558,6 @@ const UserProfileScreen = ({
 export default UserProfileScreen;
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: "#090d16",
@@ -1136,8 +593,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor:
-      "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1305,8 +761,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor:
-      "rgba(255,255,255,0.15)",
+    backgroundColor: "rgba(255,255,255,0.15)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1414,5 +869,14 @@ const styles = StyleSheet.create({
   noComments: {
     color: "#94A3B8",
   },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 10,
+  },
 
+  location: {
+    color: "#3B82F6",
+    marginLeft: 6,
+  },
 });
